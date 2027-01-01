@@ -862,7 +862,9 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                     DiscardChangesProjectCloser discardChangesProjectCloser = new DiscardChangesProjectCloser(this);
                     discardChangesProjectCloser.execute();
                 } catch (Exception e) {
-                    crashlytics.recordException(e);
+                    if (crashlytics != null) {
+                        crashlytics.recordException(e);
+                    }
                     h();
                 }
             }
