@@ -1,10 +1,15 @@
 import org.gradle.api.attributes.java.TargetJvmEnvironment
 
-def secrets = System.getenv("GOOGLE_SERVICES_JSON")
-
 apply plugin: "com.android.application"
-apply plugin: "com.google.gms.google-services"
-apply plugin: "com.google.firebase.crashlytics"
+
+// Google Services and Crashlytics are optional for local/PR builds that do not
+// have the private google-services.json configuration available.
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
+    apply plugin: "com.google.firebase.crashlytics"
+} else {
+    logger.lifecycle("Skipping Google Services and Crashlytics plugins: app/google-services.json is not present.")
+}
 
 android {
     compileSdk = 37
