@@ -87,22 +87,34 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
 
+      - name: Create Google Services configuration
+        if: ${{ env.GOOGLE_SERVICES_JSON != '' }}
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+
+      - name: Verify Gradle wrapper and inspect Kotlin dependency graph
+        if: github.event_name == 'pull_request'
+        run: |
+          ./gradlew --version
+          ./gradlew :app:dependencyInsight --configuration debugCompileClasspath --dependency org.jetbrains.kotlin:kotlin-stdlib --console=plain
+          ./gradlew :app:dependencyInsight --configuration debugRuntimeClasspath --dependency org.jetbrains.kotlin:kotlin-stdlib --console=plain
+
       - name: Build Release APK
-        if: github.event_name != 'pull_request'
         env:
           SKETCHUB_API_KEY: ${{ secrets.SKETCHUB_API_KEY }}
-        run: gradle assembleRelease
+        run: ./gradlew assembleRelease
 
       - name: Build Debug APK
         if: github.event_name == 'pull_request'
-        run: gradle assembleDebug
+        run: ./gradlew assembleDebug
 
       - name: Set short SHA
         id: set_sha
         run: echo "short_sha=${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
 
       - name: Rename Release APK with commit hash
-        if: github.event_name != 'pull_request'
         run: |
           mv app/build/outputs/apk/release/app-release.apk \
              app/build/outputs/apk/release/app-release-${{ steps.set_sha.outputs.short_sha }}.apk
@@ -114,7 +126,6 @@ jobs:
              app/build/outputs/apk/debug/app-debug-${{ steps.set_sha.outputs.short_sha }}.apk
 
       - name: Upload Release APK
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: apk-release-${{ steps.set_sha.outputs.short_sha }}
