@@ -224,4 +224,42 @@ jobs:
             git commit -m "feat: Update app about screen data"
             git push
           fi
-      
+
+  emulator-smoke:
+    name: Emulator install and launch smoke test
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Download Release APK
+        uses: actions/download-artifact@v8
+        with:
+          name: apk-release-${{ needs.build.outputs.short_sha }}
+          path: ./apk
+
+      - name: Boot Android emulator and verify app launch
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 600
+          script: |
+            APK="$(find ./apk -name '*.apk' -print -quit)"
+            test -n "$APK"
+            adb install "$APK"
+            adb logcat -c
+            adb shell monkey -p pro.sketchware 1
+            for attempt in $(seq 1 30); do
+              if adb shell pidof pro.sketchware >/dev/null 2>&1; then
+                break
+              fi
+              sleep 2
+            done
+            adb shell pidof pro.sketchware
+            sleep 15
+            if adb logcat -d -s AndroidRuntime:E | grep -E "FATAL EXCEPTION|Process: pro\\.sketchware"; then
+              echo "App crashed during emulator startup."
+              exit 1
+            fi
