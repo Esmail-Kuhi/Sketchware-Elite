@@ -140,7 +140,18 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
     public static String sc_id;
     public DesignBinding binding;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final FirebaseCrashlytics crashlytics = FirebaseCrashlytics.getInstance();
+    // Crashlytics is optional when the private Google Services configuration is absent.
+    // Its absence must never prevent the project designer from opening.
+    private final FirebaseCrashlytics crashlytics = getCrashlyticsIfAvailable();
+
+    private static FirebaseCrashlytics getCrashlyticsIfAvailable() {
+        try {
+            return FirebaseCrashlytics.getInstance();
+        } catch (RuntimeException e) {
+            Log.i("DesignActivity", "Crashlytics is unavailable; continuing without crash reporting.", e);
+            return null;
+        }
+    }
     private ImageView xmlLayoutOrientation;
     private boolean B;
     private int currentTabNumber;
@@ -770,8 +781,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
             ProjectLoader projectLoader = new ProjectLoader(this, savedInstanceState);
             projectLoader.execute();
         } catch (Exception e) {
-            crashlytics.log("ProjectLoader failed");
-            crashlytics.recordException(e);
+            if (crashlytics != null) {
+                crashlytics.log("ProjectLoader failed");
+                crashlytics.recordException(e);
+            }
         } finally {
             SystemLogPrinter.stop();
         }
@@ -834,7 +847,9 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                 try {
                     saveChangesAndCloseProject();
                 } catch (Exception e) {
-                    crashlytics.recordException(e);
+                    if (crashlytics != null) {
+                        crashlytics.recordException(e);
+                    }
                     h();
                 }
             }
