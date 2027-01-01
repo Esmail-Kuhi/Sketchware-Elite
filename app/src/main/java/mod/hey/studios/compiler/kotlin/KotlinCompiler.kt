@@ -45,7 +45,7 @@ class KotlinCompiler(
         val plugins = getCompilerPlugins(workspace).map(File::getAbsolutePath).toTypedArray()
 
         val args = K2JVMCompilerArguments().apply {
-            compileJava = false
+            // Java sources are compiled by ECJ in Sketchware; kotlinc handles Kotlin only.
             includeRuntime = false
             noJdk = true
             noReflect = true
